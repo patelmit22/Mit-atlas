@@ -1,0 +1,1037 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>our atlas</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&family=Lora:ital,wght@0,400;0,500;1,400&family=DM+Mono:wght@400;500&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --ink: #1a1209;
+    --paper: #faf6ef;
+    --paper2: #f4ede0;
+    --paper3: #ede3d0;
+    --tape: rgba(255,220,100,0.5);
+    --me-color: #c0392b;
+    --her-color: #2980b9;
+    --border: #c8b89a;
+    --muted: #7a6a52;
+  }
+
+  html, body { height: 100%; }
+
+  body {
+    font-family: 'Lora', serif;
+    background: var(--paper);
+    color: var(--ink);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  /* ===== LOGIN ===== */
+  #login-screen {
+    min-height: 100vh;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    background: var(--paper);
+    position: relative;
+    overflow: hidden;
+  }
+  #login-screen.active { display: flex; }
+
+  .bg-lines {
+    position: absolute; inset: 0; pointer-events: none;
+    background-image: repeating-linear-gradient(
+      transparent, transparent 27px,
+      rgba(180,160,120,0.12) 27px, rgba(180,160,120,0.12) 28px
+    );
+  }
+
+  .login-card {
+    background: white;
+    border: 1.5px solid var(--border);
+    border-radius: 2px;
+    padding: 2.5rem 2rem;
+    max-width: 380px;
+    width: 100%;
+    position: relative;
+    box-shadow: 4px 5px 0 #c8b89a;
+  }
+
+  .login-card::before {
+    content: '';
+    position: absolute;
+    top: -11px; left: 50%; transform: translateX(-50%);
+    width: 70px; height: 20px;
+    background: var(--tape);
+    border-radius: 1px;
+    rotate: -1deg;
+  }
+
+  .atlas-title {
+    font-family: 'Caveat', cursive;
+    font-size: 3rem;
+    font-weight: 700;
+    text-align: center;
+    color: var(--ink);
+    letter-spacing: -1px;
+    margin-bottom: 0.1rem;
+  }
+
+  .atlas-sub {
+    font-family: 'Caveat', cursive;
+    font-size: 1rem;
+    text-align: center;
+    color: var(--muted);
+    margin-bottom: 2rem;
+  }
+
+  .who-label {
+    font-family: 'Caveat', cursive;
+    font-size: 1rem;
+    color: var(--muted);
+    text-align: center;
+    margin-bottom: 1rem;
+  }
+
+  .who-buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .who-btn {
+    padding: 1.3rem 0.8rem;
+    border: 1.5px solid var(--border);
+    background: var(--paper2);
+    border-radius: 2px;
+    cursor: pointer;
+    font-family: 'Caveat', cursive;
+    font-size: 1.6rem;
+    font-weight: 700;
+    transition: all 0.15s;
+    position: relative;
+  }
+  .who-btn.me { color: var(--me-color); }
+  .who-btn.her { color: var(--her-color); }
+  .who-btn:hover { transform: rotate(-1deg) scale(1.03); background: white; box-shadow: 3px 3px 0 var(--border); }
+
+  .pin-prompt {
+    font-family: 'Caveat', cursive;
+    font-size: 1rem;
+    color: var(--muted);
+    text-align: center;
+    margin-bottom: 1.2rem;
+  }
+
+  .pin-row {
+    display: flex;
+    gap: 0.6rem;
+    justify-content: center;
+    margin-bottom: 1.5rem;
+  }
+
+  .pin-dot {
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    border: 1.5px solid var(--border);
+    background: var(--paper2);
+    transition: background 0.15s;
+  }
+  .pin-dot.filled { background: var(--ink); border-color: var(--ink); }
+
+  .pin-pad {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 1rem;
+  }
+
+  .pin-key {
+    padding: 1rem;
+    border: 1px solid var(--border);
+    background: var(--paper2);
+    border-radius: 2px;
+    cursor: pointer;
+    font-family: 'DM Mono', monospace;
+    font-size: 1.1rem;
+    color: var(--ink);
+    transition: all 0.1s;
+  }
+  .pin-key:hover { background: white; box-shadow: 2px 2px 0 var(--border); }
+  .pin-key:active { transform: scale(0.95); }
+
+  .login-hint { font-size: 0.72rem; color: var(--muted); text-align: center; font-family: 'DM Mono', monospace; line-height: 1.6; }
+  .error-msg { color: #b94040; font-family: 'Caveat', cursive; font-size: 1rem; text-align: center; margin-top: 0.6rem; min-height: 1.4rem; }
+
+  .back-link {
+    display: block;
+    margin-top: 1rem;
+    text-align: center;
+    font-family: 'Caveat', cursive;
+    font-size: 0.9rem;
+    color: var(--muted);
+    cursor: pointer;
+    text-decoration: underline;
+    background: none;
+    border: none;
+  }
+
+  /* ===== APP ===== */
+  #app-screen { min-height: 100vh; }
+
+  .app-header {
+    background: white;
+    border-bottom: 1.5px solid var(--border);
+    padding: 1rem 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .header-title {
+    font-family: 'Caveat', cursive;
+    font-size: 1.9rem;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+  }
+
+  .header-right { display: flex; align-items: center; gap: 0.8rem; }
+
+  .user-badge {
+    font-family: 'Caveat', cursive;
+    font-size: 1rem;
+    padding: 0.3rem 1rem;
+    border-radius: 2px;
+    border: 1.5px solid;
+  }
+  .user-badge.me { color: var(--me-color); border-color: var(--me-color); background: rgba(192,57,43,0.07); }
+  .user-badge.her { color: var(--her-color); border-color: var(--her-color); background: rgba(41,128,185,0.07); }
+
+  .signout-btn {
+    background: none; border: none; cursor: pointer;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem; color: var(--muted);
+  }
+  .signout-btn:hover { color: var(--ink); }
+
+  .tab-bar {
+    display: flex;
+    border-bottom: 1.5px solid var(--border);
+    background: var(--paper);
+  }
+
+  .tab {
+    flex: 1;
+    padding: 0.9rem;
+    font-family: 'Caveat', cursive;
+    font-size: 1.15rem;
+    text-align: center;
+    cursor: pointer;
+    border-bottom: 2.5px solid transparent;
+    transition: all 0.15s;
+    color: var(--muted);
+  }
+  .tab.active { color: var(--ink); border-bottom-color: var(--ink); background: white; }
+
+  .tab-content { display: none; padding: 1.5rem; max-width: 700px; margin: 0 auto; }
+  .tab-content.active { display: block; }
+
+  /* ===== FEED ===== */
+  .feed-filter {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap;
+  }
+
+  .filter-pill {
+    padding: 0.3rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    cursor: pointer;
+    background: var(--paper2);
+    color: var(--muted);
+    transition: all 0.15s;
+  }
+  .filter-pill.active, .filter-pill:hover { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+
+  .entry-card {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    padding: 1.5rem;
+    margin-bottom: 2rem;
+    position: relative;
+    box-shadow: 3px 4px 0 var(--paper3);
+  }
+
+  .entry-tape {
+    position: absolute;
+    top: -10px;
+    width: 52px; height: 18px;
+    background: var(--tape);
+    border-radius: 1px;
+  }
+  .entry-tape.left { left: 18px; rotate: -2deg; }
+  .entry-tape.right { right: 18px; rotate: 1.5deg; }
+
+  .entry-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 0.7rem;
+  }
+
+  .entry-who {
+    font-family: 'Caveat', cursive;
+    font-size: 0.9rem;
+    font-weight: 700;
+    padding: 0.15rem 0.7rem;
+    border-radius: 2px;
+    border: 1px solid;
+  }
+  .entry-who.me { color: var(--me-color); border-color: var(--me-color); background: rgba(192,57,43,0.07); }
+  .entry-who.her { color: var(--her-color); border-color: var(--her-color); background: rgba(41,128,185,0.07); }
+
+  .entry-date {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.68rem;
+    color: var(--muted);
+    padding-top: 2px;
+  }
+
+  .entry-title {
+    font-family: 'Caveat', cursive;
+    font-size: 1.55rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+    line-height: 1.2;
+  }
+
+  .entry-body {
+    font-size: 0.9rem;
+    line-height: 1.8;
+    color: #2c2219;
+  }
+
+  /* FULL photo — no cropping */
+  .entry-photo {
+    width: 100%;
+    height: auto;
+    display: block;
+    object-fit: contain;
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    margin: 1rem 0;
+    background: var(--paper2);
+  }
+
+  .entry-thought {
+    background: var(--paper2);
+    border-left: 3px solid var(--border);
+    padding: 0.6rem 1rem;
+    margin-top: 0.9rem;
+    font-style: italic;
+    font-size: 0.85rem;
+    color: var(--muted);
+    border-radius: 0 2px 2px 0;
+  }
+
+  .entry-tags { margin-top: 0.7rem; }
+
+  .entry-tag {
+    display: inline-block;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    padding: 0.15rem 0.55rem;
+    background: var(--paper3);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    color: var(--muted);
+    margin-right: 0.3rem;
+    margin-bottom: 0.2rem;
+  }
+
+  .delete-btn {
+    position: absolute;
+    bottom: 1rem; right: 1rem;
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    color: #ccc;
+    transition: color 0.15s;
+  }
+  .delete-btn:hover { color: #b94040; }
+
+  .empty-state {
+    text-align: center;
+    padding: 4rem 1rem;
+    color: var(--muted);
+    font-family: 'Caveat', cursive;
+    font-size: 1.3rem;
+    line-height: 2;
+  }
+
+  /* ===== BACKUP SECTION ===== */
+  .backup-section {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    padding: 1.2rem 1.4rem;
+    margin-bottom: 1.5rem;
+    box-shadow: 2px 3px 0 var(--paper3);
+    position: relative;
+  }
+
+  .backup-section::before {
+    content: '';
+    position: absolute;
+    top: -9px; left: 16px;
+    width: 44px; height: 16px;
+    background: var(--tape);
+    border-radius: 1px;
+    rotate: -1.5deg;
+  }
+
+  .backup-title {
+    font-family: 'Caveat', cursive;
+    font-size: 1.1rem;
+    font-weight: 700;
+    margin-bottom: 0.3rem;
+  }
+
+  .backup-hint {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--muted);
+    margin-bottom: 1rem;
+    line-height: 1.6;
+  }
+
+  .backup-btns { display: flex; gap: 0.7rem; flex-wrap: wrap; }
+
+  .backup-btn {
+    padding: 0.6rem 1.2rem;
+    border: 1.5px solid var(--border);
+    border-radius: 2px;
+    background: var(--paper2);
+    font-family: 'Caveat', cursive;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    color: var(--ink);
+    transition: all 0.15s;
+  }
+  .backup-btn:hover { background: white; box-shadow: 2px 2px 0 var(--border); }
+  .backup-btn.export { color: #1a6b2f; border-color: #7ab88a; background: #f0f8f2; }
+  .backup-btn.export:hover { background: white; }
+  .backup-btn.import { color: #1a4a8a; border-color: #7a9ec8; background: #f0f4fa; }
+  .backup-btn.import:hover { background: white; }
+  .backup-btn.danger { color: #8a1a1a; border-color: #c87a7a; background: #faf0f0; }
+  .backup-btn.danger:hover { background: white; }
+
+  .backup-toast {
+    display: none;
+    margin-top: 0.8rem;
+    font-family: 'Caveat', cursive;
+    font-size: 0.95rem;
+    color: #1a6b2f;
+  }
+
+  /* ===== WRITE FORM ===== */
+  .form-group { margin-bottom: 1.4rem; }
+
+  .form-label {
+    display: block;
+    font-family: 'Caveat', cursive;
+    font-size: 1.1rem;
+    margin-bottom: 0.4rem;
+    color: var(--ink);
+  }
+
+  .form-input, .form-textarea {
+    width: 100%;
+    border: 1.5px solid var(--border);
+    background: var(--paper2);
+    padding: 0.75rem 1rem;
+    font-family: 'Lora', serif;
+    font-size: 0.9rem;
+    color: var(--ink);
+    border-radius: 2px;
+    outline: none;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .form-input:focus, .form-textarea:focus { border-color: var(--ink); background: white; }
+  .form-textarea { min-height: 120px; resize: vertical; line-height: 1.75; }
+
+  .mood-grid { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+
+  .mood-chip {
+    padding: 0.35rem 0.9rem;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    cursor: pointer;
+    font-size: 0.8rem;
+    font-family: 'DM Mono', monospace;
+    background: var(--paper2);
+    color: var(--muted);
+    transition: all 0.15s;
+  }
+  .mood-chip.selected { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+
+  .photo-upload-area {
+    border: 2px dashed var(--border);
+    border-radius: 2px;
+    padding: 1.8rem 1rem;
+    text-align: center;
+    cursor: pointer;
+    background: var(--paper2);
+    transition: all 0.15s;
+    font-family: 'Caveat', cursive;
+    font-size: 1.05rem;
+    color: var(--muted);
+  }
+  .photo-upload-area:hover { border-color: var(--ink); background: white; color: var(--ink); }
+
+  /* FULL preview — no cropping */
+  .photo-preview {
+    width: 100%;
+    height: auto;
+    display: none;
+    object-fit: contain;
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    margin-top: 0.8rem;
+    background: var(--paper2);
+  }
+
+  .remove-photo-btn {
+    display: none;
+    margin-top: 0.5rem;
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    color: #b94040;
+    text-decoration: underline;
+  }
+
+  .save-btn {
+    width: 100%;
+    padding: 1rem;
+    background: var(--ink);
+    color: var(--paper);
+    border: none;
+    border-radius: 2px;
+    font-family: 'Caveat', cursive;
+    font-size: 1.35rem;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 0.05em;
+    transition: all 0.15s;
+    margin-top: 0.5rem;
+  }
+  .save-btn:hover { background: #2c1d0e; transform: translateY(-1px); box-shadow: 0 3px 0 #c8b89a; }
+  .save-btn:active { transform: scale(0.98); }
+
+  .toast {
+    display: none;
+    background: #2a6a3a;
+    color: white;
+    font-family: 'Caveat', cursive;
+    font-size: 1.1rem;
+    text-align: center;
+    padding: 0.9rem;
+    border-radius: 2px;
+    margin-top: 1rem;
+    animation: slideUp 0.3s ease;
+  }
+
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(6px); }
+    to   { opacity: 1; transform: none; }
+  }
+
+  .entry-count {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--muted);
+    margin-bottom: 1rem;
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== LOGIN ===== -->
+<div id="login-screen" class="screen active">
+  <div class="bg-lines"></div>
+  <div class="login-card">
+    <div class="atlas-title">our atlas</div>
+    <div class="atlas-sub">a little log of our crazy little life</div>
+
+    <!-- Step 1: pick who -->
+    <div id="step-who">
+      <div class="who-label">who's opening the book today?</div>
+      <div class="who-buttons">
+        <button class="who-btn me" onclick="selectUser('me')">Me</button>
+        <button class="who-btn her" onclick="selectUser('her')">Her</button>
+      </div>
+    </div>
+
+    <!-- Step 2: pin -->
+    <div id="step-pin" style="display:none;">
+      <div class="pin-prompt" id="pin-prompt">enter your pin</div>
+      <div class="pin-row">
+        <div class="pin-dot" id="pd0"></div>
+        <div class="pin-dot" id="pd1"></div>
+        <div class="pin-dot" id="pd2"></div>
+        <div class="pin-dot" id="pd3"></div>
+      </div>
+      <div class="pin-pad">
+        <button class="pin-key" onclick="addPin('1')">1</button>
+        <button class="pin-key" onclick="addPin('2')">2</button>
+        <button class="pin-key" onclick="addPin('3')">3</button>
+        <button class="pin-key" onclick="addPin('4')">4</button>
+        <button class="pin-key" onclick="addPin('5')">5</button>
+        <button class="pin-key" onclick="addPin('6')">6</button>
+        <button class="pin-key" onclick="addPin('7')">7</button>
+        <button class="pin-key" onclick="addPin('8')">8</button>
+        <button class="pin-key" onclick="addPin('9')">9</button>
+        <button class="pin-key" onclick="clearPin()" style="font-size:0.8rem;">clear</button>
+        <button class="pin-key" onclick="addPin('0')">0</button>
+        <button class="pin-key" onclick="backPin()">←</button>
+      </div>
+      <div class="login-hint">
+        default pin for "Me" → 1111<br>
+        default pin for "Her" → 2222
+      </div>
+      <div class="error-msg" id="pin-error"></div>
+      <button class="back-link" onclick="goBackToWho()">← back</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== APP ===== -->
+<div id="app-screen" class="screen">
+  <div class="app-header">
+    <div class="header-title">our atlas</div>
+    <div class="header-right">
+      <span id="header-user" class="user-badge me">Me</span>
+      <button class="signout-btn" onclick="logout()">sign out</button>
+    </div>
+  </div>
+
+  <div class="tab-bar">
+    <div class="tab active" id="tab-atlas-btn" onclick="switchTab('atlas')">atlas</div>
+    <div class="tab" id="tab-write-btn" onclick="switchTab('write')">+ write</div>
+  </div>
+
+  <!-- ATLAS TAB -->
+  <div id="tab-atlas" class="tab-content active">
+    <!-- BACKUP BOX -->
+    <div class="backup-section">
+      <div class="backup-title">📦 backup your atlas</div>
+      <div class="backup-hint">
+        export = saves all entries as a file to your phone/computer.<br>
+        import = loads them back if anything gets wiped.<br>
+        save the export file to Google Drive or iCloud for safety!
+      </div>
+      <div class="backup-btns">
+        <button class="backup-btn export" onclick="exportEntries()">⬇ export backup</button>
+        <button class="backup-btn import" onclick="document.getElementById('import-file').click()">⬆ import backup</button>
+        <button class="backup-btn danger" onclick="clearAllEntries()">✕ clear all</button>
+      </div>
+      <input type="file" id="import-file" accept=".json" style="display:none" onchange="importEntries(event)">
+      <div class="backup-toast" id="backup-toast"></div>
+    </div>
+
+    <div class="feed-filter">
+      <div class="filter-pill active" onclick="setFilter('all',this)">all entries</div>
+      <div class="filter-pill" onclick="setFilter('me',this)">mine</div>
+      <div class="filter-pill" onclick="setFilter('her',this)">hers</div>
+    </div>
+    <div class="entry-count" id="entry-count"></div>
+    <div id="entries-feed"></div>
+  </div>
+
+  <!-- WRITE TAB -->
+  <div id="tab-write" class="tab-content">
+    <div class="form-group">
+      <label class="form-label">what happened? (title)</label>
+      <input class="form-input" id="entry-title" type="text" placeholder="give it a name...">
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">the full story</label>
+      <textarea class="form-textarea" id="entry-body" placeholder="write it all out — the crazy parts, the quiet ones, all of it..."></textarea>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">a thought or feeling</label>
+      <input class="form-input" id="entry-thought" type="text" placeholder="one sentence that sums it up...">
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">mood</label>
+      <div class="mood-grid">
+        <div class="mood-chip" onclick="selectMood(this)">wild</div>
+        <div class="mood-chip" onclick="selectMood(this)">happy</div>
+        <div class="mood-chip" onclick="selectMood(this)">soft</div>
+        <div class="mood-chip" onclick="selectMood(this)">chaotic</div>
+        <div class="mood-chip" onclick="selectMood(this)">cozy</div>
+        <div class="mood-chip" onclick="selectMood(this)">sad</div>
+        <div class="mood-chip" onclick="selectMood(this)">unreal</div>
+        <div class="mood-chip" onclick="selectMood(this)">in love</div>
+        <div class="mood-chip" onclick="selectMood(this)">proud</div>
+        <div class="mood-chip" onclick="selectMood(this)">grateful</div>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">add a photo</label>
+      <div class="photo-upload-area" onclick="document.getElementById('photo-file').click()">
+        📷 tap to pick a photo — it will show fully, no cropping
+      </div>
+      <input type="file" id="photo-file" accept="image/*" style="display:none" onchange="previewPhoto(event)">
+      <img class="photo-preview" id="photo-preview" alt="photo preview">
+      <button class="remove-photo-btn" id="remove-photo-btn" onclick="removePhoto()">remove photo</button>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">tags <span style="font-size:0.8rem; color:var(--muted);">(comma separated)</span></label>
+      <input class="form-input" id="entry-tags" type="text" placeholder="e.g. travel, funny, us, random">
+    </div>
+
+    <button class="save-btn" onclick="saveEntry()">paste it in the atlas ✦</button>
+    <div class="toast" id="toast">✓ saved! it's in the atlas now.</div>
+  </div>
+</div>
+
+<script>
+  // ===== STORAGE KEY =====
+  const STORAGE_KEY = 'our_atlas_entries_v1';
+
+  // ===== PINS (change these to whatever you want) =====
+  const PINS = { me: '1111', her: '2222' };
+
+  // ===== STATE =====
+  let currentUser = null;
+  let currentPin = '';
+  let activeFilter = 'all';
+  let selectedMood = '';
+  let photoData = null;
+
+  // ===== LOAD ENTRIES FROM LOCALSTORAGE =====
+  function loadEntries() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return [];
+      return JSON.parse(raw).map(e => ({ ...e, date: new Date(e.date) }));
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function saveEntries(entries) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+    } catch (e) {
+      alert('Could not save — your browser storage might be full.');
+    }
+  }
+
+  // ===== LOGIN =====
+  function selectUser(who) {
+    currentUser = who;
+    document.getElementById('step-who').style.display = 'none';
+    document.getElementById('step-pin').style.display = 'block';
+    document.getElementById('pin-prompt').textContent =
+      who === 'me' ? 'your pin, please' : 'her pin, please';
+  }
+
+  function goBackToWho() {
+    currentUser = null;
+    currentPin = '';
+    updatePinDots();
+    document.getElementById('pin-error').textContent = '';
+    document.getElementById('step-pin').style.display = 'none';
+    document.getElementById('step-who').style.display = 'block';
+  }
+
+  function addPin(num) {
+    if (currentPin.length >= 4) return;
+    currentPin += num;
+    updatePinDots();
+    if (currentPin.length === 4) setTimeout(checkPin, 250);
+  }
+
+  function backPin() { currentPin = currentPin.slice(0, -1); updatePinDots(); }
+  function clearPin() { currentPin = ''; updatePinDots(); }
+
+  function updatePinDots() {
+    for (let i = 0; i < 4; i++) {
+      document.getElementById('pd' + i).classList.toggle('filled', i < currentPin.length);
+    }
+  }
+
+  function checkPin() {
+    if (currentPin === PINS[currentUser]) {
+      doLogin();
+    } else {
+      document.getElementById('pin-error').textContent = "hmm, that's not right. try again.";
+      currentPin = '';
+      updatePinDots();
+      setTimeout(() => { document.getElementById('pin-error').textContent = ''; }, 2500);
+    }
+  }
+
+  function doLogin() {
+    document.getElementById('login-screen').classList.remove('active');
+    document.getElementById('app-screen').classList.add('active');
+    const badge = document.getElementById('header-user');
+    badge.textContent = currentUser === 'me' ? 'Me' : 'Her';
+    badge.className = 'user-badge ' + currentUser;
+    switchTab('atlas');
+  }
+
+  function logout() {
+    currentUser = null;
+    currentPin = '';
+    updatePinDots();
+    document.getElementById('pin-error').textContent = '';
+    document.getElementById('app-screen').classList.remove('active');
+    document.getElementById('login-screen').classList.add('active');
+    document.getElementById('step-pin').style.display = 'none';
+    document.getElementById('step-who').style.display = 'block';
+  }
+
+  // ===== TABS =====
+  function switchTab(tab) {
+    ['atlas', 'write'].forEach(t => {
+      document.getElementById('tab-' + t).classList.toggle('active', t === tab);
+      document.getElementById('tab-' + t + '-btn').classList.toggle('active', t === tab);
+    });
+    if (tab === 'atlas') renderFeed();
+  }
+
+  // ===== FILTER =====
+  function setFilter(f, el) {
+    activeFilter = f;
+    document.querySelectorAll('.filter-pill').forEach(p => p.classList.remove('active'));
+    el.classList.add('active');
+    renderFeed();
+  }
+
+  // ===== RENDER FEED =====
+  function formatDate(d) {
+    return new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  }
+
+  function renderFeed() {
+    const feed = document.getElementById('entries-feed');
+    const entries = loadEntries();
+    let filtered = entries.filter(e => activeFilter === 'all' || e.who === activeFilter);
+    filtered.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+    document.getElementById('entry-count').textContent =
+      filtered.length === 0 ? '' :
+      filtered.length === 1 ? '1 entry' :
+      filtered.length + ' entries';
+
+    if (!filtered.length) {
+      feed.innerHTML = `<div class="empty-state">
+        no entries yet...<br>
+        ${activeFilter === 'all' ? 'be the first to write something!' : 'nothing here yet.'}
+      </div>`;
+      return;
+    }
+
+    feed.innerHTML = filtered.map((e, idx) => `
+      <div class="entry-card" style="rotate:${idx % 2 === 0 ? -0.4 : 0.35}deg; margin-bottom:2.2rem;">
+        <div class="entry-tape left"></div>
+        ${idx % 3 === 1 ? '<div class="entry-tape right"></div>' : ''}
+        <div class="entry-header">
+          <span class="entry-who ${e.who}">${e.who === 'me' ? 'Me' : 'Her'}</span>
+          <span class="entry-date">${formatDate(e.date)}</span>
+        </div>
+        <div class="entry-title">${escHtml(e.title)}</div>
+        <div class="entry-body">${escHtml(e.body)}</div>
+        ${e.photo ? `<img class="entry-photo" src="${e.photo}" alt="memory photo">` : ''}
+        ${e.thought ? `<div class="entry-thought">"${escHtml(e.thought)}"</div>` : ''}
+        <div class="entry-tags">
+          ${e.mood ? `<span class="entry-tag">${escHtml(e.mood)}</span>` : ''}
+          ${(e.tags || []).map(t => `<span class="entry-tag">${escHtml(t)}</span>`).join('')}
+        </div>
+        ${e.who === currentUser ? `<button class="delete-btn" onclick="deleteEntry(${e.id})">delete</button>` : ''}
+      </div>
+    `).join('');
+  }
+
+  function escHtml(str) {
+    return String(str)
+      .replace(/&/g,'&amp;')
+      .replace(/</g,'&lt;')
+      .replace(/>/g,'&gt;')
+      .replace(/"/g,'&quot;');
+  }
+
+  function deleteEntry(id) {
+    if (!confirm('delete this entry?')) return;
+    const entries = loadEntries().filter(e => e.id !== id);
+    saveEntries(entries);
+    renderFeed();
+  }
+
+  // ===== BACKUP: EXPORT =====
+  function exportEntries() {
+    const entries = loadEntries();
+    if (!entries.length) {
+      showBackupToast('nothing to export yet — write some entries first!', '#b94040');
+      return;
+    }
+    const data = JSON.stringify(entries, null, 2);
+    const blob = new Blob([data], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const date = new Date().toISOString().slice(0, 10);
+    a.href = url;
+    a.download = 'our-atlas-backup-' + date + '.json';
+    a.click();
+    URL.revokeObjectURL(url);
+    showBackupToast('✓ backup downloaded! save it to Google Drive or iCloud.', '#1a6b2f');
+  }
+
+  // ===== BACKUP: IMPORT =====
+  function importEntries(ev) {
+    const file = ev.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      try {
+        const imported = JSON.parse(e.target.result);
+        if (!Array.isArray(imported)) throw new Error('bad format');
+        const existing = loadEntries();
+        const existingIds = new Set(existing.map(x => x.id));
+        const newOnes = imported.filter(x => !existingIds.has(x.id));
+        const merged = [...existing, ...newOnes];
+        saveEntries(merged);
+        renderFeed();
+        showBackupToast('✓ restored ' + newOnes.length + ' entries from backup!', '#1a6b2f');
+      } catch (err) {
+        showBackupToast("oops — that file doesn't look right. use an atlas backup file.", '#b94040');
+      }
+      ev.target.value = '';
+    };
+    reader.readAsText(file);
+  }
+
+  // ===== BACKUP: CLEAR ALL =====
+  function clearAllEntries() {
+    const entries = loadEntries();
+    if (!entries.length) { showBackupToast('nothing to clear!', '#b94040'); return; }
+    if (!confirm('are you sure? this will delete ALL ' + entries.length + ' entries forever.\n\nexport a backup first if you want to keep them!')) return;
+    saveEntries([]);
+    renderFeed();
+    showBackupToast('all entries cleared.', '#7a6a52');
+  }
+
+  function showBackupToast(msg, color) {
+    const t = document.getElementById('backup-toast');
+    t.textContent = msg;
+    t.style.color = color;
+    t.style.display = 'block';
+    setTimeout(() => { t.style.display = 'none'; }, 4000);
+  }
+
+  // ===== WRITE FORM =====
+  function selectMood(el) {
+    document.querySelectorAll('.mood-chip').forEach(c => c.classList.remove('selected'));
+    el.classList.add('selected');
+    selectedMood = el.textContent;
+  }
+
+  function previewPhoto(ev) {
+    const file = ev.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      photoData = e.target.result;
+      const preview = document.getElementById('photo-preview');
+      preview.src = photoData;
+      preview.style.display = 'block';
+      document.getElementById('remove-photo-btn').style.display = 'inline-block';
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function removePhoto() {
+    photoData = null;
+    document.getElementById('photo-preview').style.display = 'none';
+    document.getElementById('photo-preview').src = '';
+    document.getElementById('remove-photo-btn').style.display = 'none';
+    document.getElementById('photo-file').value = '';
+  }
+
+  function saveEntry() {
+    const title = document.getElementById('entry-title').value.trim();
+    const body = document.getElementById('entry-body').value.trim();
+
+    if (!title) { alert('give the entry a title!'); return; }
+    if (!body) { alert('write something in the story!'); return; }
+
+    const tags = document.getElementById('entry-tags').value
+      .split(',').map(t => t.trim()).filter(Boolean);
+
+    const newEntry = {
+      id: Date.now(),
+      who: currentUser,
+      title, body,
+      thought: document.getElementById('entry-thought').value.trim(),
+      photo: photoData,
+      mood: selectedMood,
+      tags,
+      date: new Date().toISOString()
+    };
+
+    const entries = loadEntries();
+    entries.unshift(newEntry);
+    saveEntries(entries);
+
+    // reset form
+    document.getElementById('entry-title').value = '';
+    document.getElementById('entry-body').value = '';
+    document.getElementById('entry-thought').value = '';
+    document.getElementById('entry-tags').value = '';
+    document.querySelectorAll('.mood-chip').forEach(c => c.classList.remove('selected'));
+    removePhoto();
+    selectedMood = '';
+
+    // show toast then go to atlas
+    const toast = document.getElementById('toast');
+    toast.style.display = 'block';
+    setTimeout(() => {
+      toast.style.display = 'none';
+      switchTab('atlas');
+    }, 1800);
+  }
+</script>
+</body>
+</html>
